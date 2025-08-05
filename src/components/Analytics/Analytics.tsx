@@ -83,7 +83,7 @@ const options = {
   },
 };
 
-const Analytics = () => {
+const Analytics = ({ selectedDevice }: { selectedDevice: string }) => {
   const [analytics, setAnalytics] = useState<Analytics | undefined>(undefined);
   const navigate = useNavigate();
 

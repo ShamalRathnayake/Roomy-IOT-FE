@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { setCredentials, setUser } from "../../state/auth/authSlice";
 import type { User } from "../authApi/authApi";
+import type { RootState } from "../../state/store";
 
 export type RegisterRequest = {
   email: string;
@@ -47,6 +48,13 @@ export const userApi = createApi({
   reducerPath: "userApi",
   baseQuery: fetchBaseQuery({
     baseUrl: import.meta.env.VITE_API_URL,
+    prepareHeaders: (headers, { getState }) => {
+      const token = (getState() as RootState).auth.token;
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
+      return headers;
+    },
   }),
   endpoints: (builder) => ({
     signup: builder.mutation<RegisterResponse, RegisterRequest>({
@@ -77,10 +85,11 @@ export const userApi = createApi({
     checkEmail: builder.query<GenericResponse, string>({
       query: (email) => `user/check-email?email=${email}`,
     }),
-    updateUser: builder.mutation<UpdateResponse, RegisterRequest>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    updateUser: builder.mutation<UpdateResponse, any>({
       query: (body) => ({
         url: "user/update",
-        method: "POST",
+        method: "PUT",
         body: body,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {

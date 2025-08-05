@@ -1,5 +1,5 @@
 import NavBar from "../../components/Navbar/NavBar";
-import { ConfigProvider, Modal, Tabs } from "antd";
+import { ConfigProvider, Empty, Modal, Select, Tabs } from "antd";
 import Analytics from "../../components/Analytics/Analytics";
 import Analyzer from "../../components/Analyzer/Analyzer";
 import { useEffect, useState } from "react";
@@ -11,6 +11,8 @@ import { useForm } from "react-hook-form";
 import TextInput from "../../components/TextInput/TextInput";
 import { useAppDispatch } from "../../state/useAppDispatch";
 import { useUpdateUserMutation } from "../../services/userApi/userApi";
+import { setLoadingState } from "../../state/settings/settingsSlice";
+import toast from "react-hot-toast";
 
 type FormData = {
   deviceId: string;
@@ -23,9 +25,12 @@ const schema = z.object({
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState("1");
   const [open, setOpen] = useState(false);
+  const [ownedDevices, setOwnedDevices] = useState<Array<string>>([]);
+  const [selectedDevice, setSelectedDevice] = useState<string>("0");
 
   const user = useAppSelector((state) => state.auth.user);
-  const dispatch = useAppDispatch()
+  const dispatch = useAppDispatch();
+  const [update, { isLoading }] = useUpdateUserMutation();
 
   const showModal = () => {
     setOpen(true);
@@ -37,19 +42,52 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (!user?.ownedDevices) showModal();
-  }, []);
+    else {
+      setOwnedDevices(user.ownedDevices);
+      setSelectedDevice(user.ownedDevices[0]);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    dispatch(setLoadingState({ isLoading }));
+  }, [dispatch, isLoading]);
 
   const {
     register,
     handleSubmit,
-    formState: { errors, touchedFields, isValid },
+    formState: { errors, touchedFields },
+    reset,
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     mode: "all",
   });
 
-  const onSubmit = () => {
-    dispatch(useUpdateUserMutation.;
+  const onSubmit = async (data: FormData) => {
+    try {
+      const userDevices = [];
+      user?.ownedDevices?.forEach((device) => userDevices.push(device));
+      userDevices.push(data.deviceId.toString());
+
+      const newUser = {
+        ownedDevices: userDevices,
+      };
+      await update(newUser).unwrap();
+
+      setSelectedDevice(data.deviceId.toString());
+
+      reset();
+      toast.success("Device added successfully");
+      hideModal();
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
+      toast.error(error?.data?.message as string);
+    }
+  };
+
+  const handleSelectChange = (value: string) => {
+    if (value === "0") showModal();
+    else setSelectedDevice(value);
   };
 
   return (
@@ -92,21 +130,56 @@ const Dashboard = () => {
                     </div>
                   </div>
                   <div className=" w-full h-full p-3 text-white">
-                    <Tabs
-                      activeKey={activeTab}
-                      type="card"
-                      centered={true}
-                      style={{}}
-                      renderTabBar={() => <span> </span>}
-                      items={Array.from({ length: 2 }).map((_, i) => {
-                        const id = String(i + 1);
-                        return {
-                          label: id === "1" ? `RealTime Data` : "Past Data",
-                          key: id,
-                          children: id === "1" ? <Analytics /> : <Analyzer />,
-                        };
-                      })}
-                    />
+                    {ownedDevices.length > 0 && selectedDevice !== "0" && (
+                      <>
+                        <Select
+                          value={selectedDevice}
+                          onChange={handleSelectChange}
+                          options={[
+                            ...ownedDevices.map((name) => ({
+                              value: name,
+                              label: name,
+                            })),
+                            { value: "0", label: "+ Add Device" },
+                          ]}
+                        />
+                        <Tabs
+                          activeKey={activeTab}
+                          type="card"
+                          centered={true}
+                          style={{}}
+                          renderTabBar={() => <span> </span>}
+                          items={Array.from({ length: 2 }).map((_, i) => {
+                            const id = String(i + 1);
+                            return {
+                              label: id === "1" ? `RealTime Data` : "Past Data",
+                              key: id,
+                              children:
+                                id === "1" ? <Analytics /> : <Analyzer />,
+                            };
+                          })}
+                        />
+                      </>
+                    )}
+                    {ownedDevices.length === 0 && (
+                      <Empty
+                        className="relative top-50"
+                        description={
+                          <>
+                            <p className="text-white">
+                              No devices found. Please add a device to view data
+                            </p>
+                            <button
+                              type="submit"
+                              className={`mt-8 p-3 px-6  rounded-2xl text-white text-sm text-center ${"cursor-pointer bg-gradient-to-r from-g-start to-g-end"}`}
+                              onClick={showModal}
+                            >
+                              Add Device
+                            </button>
+                          </>
+                        }
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -129,7 +202,7 @@ const Dashboard = () => {
         <Modal
           title="Add Device"
           open={open}
-          onOk={() => {}}
+          onOk={handleSubmit(onSubmit)}
           onCancel={hideModal}
           okText="Confirm"
           cancelText="Cancel"
@@ -147,7 +220,7 @@ const Dashboard = () => {
             },
           }}
         >
-          <form onSubmit={handleSubmit(onSubmit)} className="max-w-md mx-auto">
+          <form className="max-w-md mx-auto">
             <TextInput
               label="Device ID"
               type="text"
