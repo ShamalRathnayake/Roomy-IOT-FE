@@ -36,6 +36,11 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
+.glass-border {
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
 .success-main {
   background: #198279;
   border-radius: 25px;
@@ -130,4 +135,14 @@
   border: 1px solid rgba(255, 255, 255, 0.2) !important;
   font-size: small;
   font-weight: 300;
+}
+
+.ant-timeline-item-tail {
+  border-left: 2px solid rgba(18, 153, 194, 0.3) !important; /* semi-transparent white */
+}
+
+/* Optional: Customize the dot as well */
+.ant-timeline-item-head {
+  background-color: white;
+  border: none;
 }

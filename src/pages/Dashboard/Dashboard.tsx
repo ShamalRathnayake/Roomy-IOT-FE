@@ -104,7 +104,7 @@ const Dashboard = () => {
           <div className={"w-full h-full relative overflow-y-auto"}>
             <div
               className={
-                "min-w-5xl min-h-fit max-w-2xl absolute top-5 left-1/2 -translate-x-1/2 "
+                "min-w-5xl min-h-fit max-w-3xl absolute top-5 left-1/2 -translate-x-1/2 "
               }
             >
               <div className="flex flex-col w-full h-full">
@@ -155,7 +155,11 @@ const Dashboard = () => {
                               label: id === "1" ? `RealTime Data` : "Past Data",
                               key: id,
                               children:
-                                id === "1" ? <Analytics /> : <Analyzer />,
+                                id === "1" ? (
+                                  <Analytics selectedDevice={selectedDevice} />
+                                ) : (
+                                  <Analyzer selectedDevice={selectedDevice} />
+                                ),
                             };
                           })}
                         />

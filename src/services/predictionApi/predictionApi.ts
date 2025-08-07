@@ -113,10 +113,10 @@ type AnalyticsResponse = {
   status: boolean;
   statusCode: number;
   message?: string;
-  data?: Analytics;
+  data?: AnalyticsData;
 };
 
-export type Analytics = {
+export type AnalyticsData = {
   totalCvs: number;
   totalJds: number;
   averageMatchTotal: number;
@@ -184,6 +184,11 @@ export const predictionApi = createApi({
     predictions: builder.query<any, { limit: number; page: number }>({
       query: ({ limit, page }) => `prediction/?limit=${limit}&page=${page}`,
     }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    sensorData: builder.query<any, any>({
+      query: ({ deviceId, sensorType }) =>
+        `sensor-data?deviceId=${deviceId}&sensorType=${sensorType}&startDate=2025-07-01T00:00:00Z&endDate=2025-08-07T23:59:59Z&page=1&limit=10`,
+    }),
   }),
 });
 
@@ -191,4 +196,5 @@ export const {
   usePredictMutation,
   useLazyAnalyticsQuery,
   useLazyPredictionsQuery,
+  useLazySensorDataQuery,
 } = predictionApi;
